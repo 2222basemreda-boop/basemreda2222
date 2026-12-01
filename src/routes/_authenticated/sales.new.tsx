@@ -85,7 +85,7 @@ function NewSalePage() {
         .map((b) => ({
           value: b.id,
           label: b.supplier_name || "دفعة عجول حرة",
-          sub: `${b.remaining_quantity} رأس · ${fmtNum(b.remaining_weight)} كجم${b.barn?.name ? " · " + b.barn.name : ""}`,
+          sub: `${b.entry_date} · ${b.id.slice(0, 8)} · ${b.remaining_quantity} رأس · ${fmtNum(b.remaining_weight)} كجم${b.barn?.name ? " · " + b.barn.name : ""}`,
           keywords: b.barn?.name ?? "",
         })),
     [batches],
@@ -173,11 +173,12 @@ function NewSalePage() {
       }
 
       if (flow === "reservation") {
+        if (!animalId) throw new Error("اختر العجل المطلوب حجزه");
         const weight = toNum(f.weight);
         const pricePerKg = toNum(f.price_per_kg);
         if (weight === null || pricePerKg === null) throw new Error("أدخل وزن العجل وسعر الكيلو");
         const { error: reserveError } = await supabase.rpc("reserve_animal_details", {
-          _animal_id: animalId as string,
+          _animal_id: animalId,
           _customer_id: customerId,
           _weight: weight,
           _price_per_kg: pricePerKg,
@@ -357,6 +358,7 @@ function NewSalePage() {
                 </Field>
                 <Field label="الوزن الإجمالي المباع (كجم)" required>
                   <Input value={f.weight} onChange={(e) => up("weight")(e.target.value)} type="number" inputMode="decimal" step="0.5" min={0} className="num" />
+                  <Button type="button" variant="outline" size="sm" disabled={!batch || soldQty <= 0 || soldQty > (batch?.remaining_quantity ?? 0)} onClick={() => { if (batch && batch.remaining_quantity > 0) up("weight")((batch.remaining_weight * soldQty / batch.remaining_quantity).toFixed(2)); }}>تقدير الوزن</Button>
                 </Field>
               </div>
               {soldQty > 0 && avgWeight != null && avgWeight > 0 && (

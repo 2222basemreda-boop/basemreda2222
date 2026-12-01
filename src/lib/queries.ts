@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { invoiceTotal } from "@/lib/format";
+import { remainingBatchCost, suppliedCalfCount } from "@/lib/batch-math";
 
 export type Barn = Tables<"barns">;
 export type Customer = Tables<"customers">;
@@ -72,7 +73,7 @@ export const customerQuery = (id: string) =>
       const [customer, animals, sales, history] = await Promise.all([
         supabase.from("customers").select("*").eq("id", id).maybeSingle(),
         supabase.from("animals").select(ANIMAL_SELECT).eq("customer_id", id).order("created_at", { ascending: false }),
-        supabase.from("sales").select("*, animal:animals(id,tag_number)").eq("customer_id", id).order("sale_date", { ascending: false }),
+        supabase.from("sales").select("*, animal:animals(id,tag_number), batch:calf_batches(id,supplier_name)").eq("customer_id", id).order("sale_date", { ascending: false }),
         supabase.from("animal_customer_history").select("*, animal:animals(id,tag_number)").eq("customer_id", id).order("changed_at", { ascending: false }).limit(50),
       ]);
       const c = throwIf(customer);
@@ -148,30 +149,33 @@ export const dashboardQuery = queryOptions({
     const monthStart = new Date();
     monthStart.setDate(1);
     const monthISO = monthStart.toISOString().slice(0, 10);
-    const [animals, barns, sales, logs] = await Promise.all([
+    const [animals, barns, sales, logs, batches] = await Promise.all([
       supabase.from("animals").select("id, status, current_weight, barn_id, tag_number, color, created_at, barn:barns(id,name)").order("created_at", { ascending: false }),
       supabase.from("barns").select("id, name, capacity").order("name"),
       supabase.from("sales").select("total_price, worker_tip, transportation, slaughtering, sale_date, payment_status, paid_amount").is("cancelled_at", null).gte("sale_date", monthISO),
       supabase.from("activity_logs").select("*").order("created_at", { ascending: false }).limit(8),
+      supabase.from("calf_batches").select("quantity,remaining_quantity,remaining_weight,barn_id"),
     ]);
     const a = throwIf(animals);
     const b = throwIf(barns);
     const s = sales.error ? null : sales.data; // accountant-only tables may be hidden for workers
     const l = throwIf(logs);
+    const batchList = throwIf(batches);
+    const batchCount = batchList.reduce((n, x) => n + x.remaining_quantity, 0);
 
     const live = a.filter((x) => x.status !== "sold");
-    const totalWeight = live.reduce((sum, x) => sum + Number(x.current_weight ?? 0), 0);
+    const totalWeight = live.reduce((sum, x) => sum + Number(x.current_weight ?? 0), 0) + batchList.reduce((sum, x) => sum + x.remaining_weight, 0);
     const perBarn = b.map((barn) => ({
       ...barn,
-      count: live.filter((x) => x.barn_id === barn.id).length,
+      count: live.filter((x) => x.barn_id === barn.id).length + batchList.filter((x) => x.barn_id === barn.id).reduce((n, x) => n + x.remaining_quantity, 0),
     }));
-    const unassigned = live.filter((x) => !x.barn_id).length;
+    const unassigned = live.filter((x) => !x.barn_id).length + batchList.filter((x) => !x.barn_id).reduce((n, x) => n + x.remaining_quantity, 0);
 
     return {
-      total: a.length,
-      available: a.filter((x) => x.status === "available").length,
+      total: a.length + batchList.reduce((n, x) => n + x.quantity, 0),
+      available: a.filter((x) => x.status === "available").length + batchCount,
       reserved: a.filter((x) => x.status === "reserved").length,
-      sold: a.filter((x) => x.status === "sold").length,
+      sold: a.filter((x) => x.status === "sold").length + batchList.reduce((n, x) => n + x.quantity - x.remaining_quantity, 0),
       totalWeight,
       perBarn,
       unassigned,
@@ -223,7 +227,7 @@ export function supplierStats(supplierId: string, animals: Animal[], payments: S
   const paid = sum(mine.map((a) => Number(a.supplier_paid ?? 0))) + sum(myBatches.map((b) => Number(b.supplier_paid ?? 0))) + sum(pays.map((p) => Number(p.amount)));
   const monthValue = sum(month.map((a) => Number(a.supplier_cost ?? 0))) + sum(monthBatches.map((b) => Number(b.total_cost ?? 0)));
   const monthPaid = sum(month.map((a) => Number(a.supplier_paid ?? 0))) + sum(monthBatches.map((b) => Number(b.supplier_paid ?? 0))) + sum(pays.filter((p) => p.payment_date.startsWith(ym)).map((p) => Number(p.amount)));
-  return { count: mine.length + sum(myBatches.map((b) => Number(b.quantity))), value, paid, remaining: value - paid, monthCount: month.length + sum(monthBatches.map((b) => Number(b.quantity))), monthValue, monthPaid, monthRemaining: monthValue - monthPaid };
+  return { count: suppliedCalfCount(mine.length, myBatches), value, paid, remaining: value - paid, monthCount: suppliedCalfCount(month.length, monthBatches), monthValue, monthPaid, monthRemaining: monthValue - monthPaid };
 }
 
 /** Remaining for a single calf: its cost minus paid-on-calf and payments explicitly linked to it. */
@@ -241,8 +245,7 @@ export function batchRemaining(b: CalfBatch) {
 
 /** Purchase cost follows head count, not subsequent weight gain. */
 export function batchRemainingCost(b: CalfBatch) {
-  if (b.total_cost == null || !Number(b.quantity)) return null;
-  return (Number(b.total_cost) * Number(b.remaining_quantity)) / Number(b.quantity);
+  return remainingBatchCost(b);
 }
 
 /* ---------- Loose-calves batches ---------- */

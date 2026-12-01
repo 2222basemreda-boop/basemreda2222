@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Scale, ShoppingCart, FileText, Ban } from "lucide-react";
-import { batchQuery, batchRemaining } from "@/lib/queries";
+import { batchQuery, batchRemaining, batchRemainingCost } from "@/lib/queries";
 import { fmtDate, fmtMoney, fmtNum, fmtWeight } from "@/lib/format";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -44,7 +44,7 @@ function BatchPage() {
     const startDate = prev ? prev.weighing_date : b.entry_date;
     const startWeight = prev ? Number(prev.total_weight) : Number(b.receive_weight);
     const sold = sales
-      .filter((s) => !s.cancelled_at && s.sale_date > startDate && s.sale_date < w.weighing_date)
+      .filter((s) => !s.cancelled_at && (s.sale_date > startDate || (s.sale_date === startDate && (!prev || s.created_at > prev.created_at))) && (s.sale_date < w.weighing_date || (s.sale_date === w.weighing_date && s.created_at < w.created_at)))
       .reduce((sum, s) => sum + Number(s.weight), 0);
     const expected = startWeight - sold;
     return { w, expected, diff: Number(w.total_weight) - expected, sold };
@@ -71,6 +71,7 @@ function BatchPage() {
         <StatTile label="سعر الشراء" value={fmtMoney(b.purchase_price_per_kg)} hint="ج.م / كجم" />
         <StatTile label="وزن الشراء" value={fmtWeight(b.purchase_weight)} tone="muted" />
         <StatTile label="تكلفة الدفعة" value={fmtMoney(b.total_cost)} tone="muted" hint="سعر الشراء × وزن الاستلام + المصروفات" />
+        <StatTile label="تكلفة المخزون المتبقي" value={fmtMoney(batchRemainingCost(b))} tone="muted" />
         <StatTile label="المصروفات" value={fmtMoney(b.expenses)} tone="muted" />
         <StatTile label="المدفوع للمورد" value={fmtMoney(rem.paid)} tone="muted" />
         <StatTile label="المتبقي للمورد" value={fmtMoney(rem.remaining)} tone="amber" />
@@ -114,7 +115,7 @@ function BatchPage() {
           <div className="glass overflow-x-auto rounded-2xl">
             <table className="w-full min-w-[640px] text-sm">
               <thead className="text-xs text-muted-foreground"><tr className="border-b border-border">
-                {["التاريخ", "العميل", "عدد العجول", "الوزن", "سعر الكيلو", "الإجمالي", "الفاتورة", "الحالة"].map((h) => <th key={h} className="p-3 text-start font-medium">{h}</th>)}
+                {["التاريخ", "العميل", "عدد العجول", "الوزن", "سعر الكيلو", "الإجمالي", "تكلفة العجول المباعة", "الفاتورة", "الحالة"].map((h) => <th key={h} className="p-3 text-start font-medium">{h}</th>)}
               </tr></thead>
               <tbody>
                 {sales.map((s) => (
@@ -125,6 +126,7 @@ function BatchPage() {
                     <td className="num p-3">{fmtWeight(s.weight)}</td>
                     <td className="num p-3">{fmtMoney(s.price_per_kg)}</td>
                     <td className={`num p-3 font-bold ${s.cancelled_at ? "text-muted-foreground line-through" : "text-brand"}`}>{fmtMoney(s.total_price)}</td>
+                    <td className="num p-3">{fmtMoney(s.batch_cost)}</td>
                     <td className="num p-3 text-xs">{s.invoice_number ?? "—"}</td>
                     <td className="p-3">{s.cancelled_at ? <span className="rounded-full bg-destructive/10 px-3 py-1 text-xs font-bold text-destructive"><Ban className="mb-0.5 inline size-3" /> بيع ملغي</span> : <span className="rounded-full bg-available/15 px-3 py-1 text-xs font-bold text-available">مكتمل</span>}</td>
                   </tr>

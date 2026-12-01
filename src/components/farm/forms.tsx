@@ -29,6 +29,8 @@ function useSave<TVars>(fn: (v: TVars) => Promise<void>, onDone: () => void, suc
 }
 
 function friendly(msg: string) {
+  if (/BATCH_WEIGHT_DATE_ORDER/.test(msg)) return "اختر تاريخاً لا يسبق آخر بيع أو وزن للدفعة ولا يتجاوز اليوم.";
+  if (/BATCH_WEIGHT_REQUIRES_FULL_QUANTITY/.test(msg)) return "لا يمكن بيع الوزن المتبقي كاملاً دون بيع جميع العجول المتبقية.";
   if (/ANIMAL_NOT_AVAILABLE|ANIMAL_ALREADY_SOLD/.test(msg)) return "هذا العجل محجوز أو مباع بالفعل ولا يمكن بيعه مرة أخرى.";
   if (/BATCH_INSUFFICIENT/.test(msg)) return "عدد العجول أو الوزن المطلوب أكبر من المتبقي في الدفعة.";
   if (/BATCH_QUANTITY_INVALID/.test(msg)) return "أدخل عدد العجول المباعة.";

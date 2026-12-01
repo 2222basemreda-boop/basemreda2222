@@ -701,7 +701,9 @@ export type Database = {
       sales: {
         Row: {
           animal_id: string | null
+          batch_cost: number | null
           batch_id: string | null
+          batch_inventory_weight: number | null
           cancel_reason: string | null
           cancelled_at: string | null
           cancelled_by: string | null
@@ -726,7 +728,9 @@ export type Database = {
         }
         Insert: {
           animal_id?: string | null
+          batch_cost?: number | null
           batch_id?: string | null
+          batch_inventory_weight?: number | null
           cancel_reason?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
@@ -751,7 +755,9 @@ export type Database = {
         }
         Update: {
           animal_id?: string | null
+          batch_cost?: number | null
           batch_id?: string | null
+          batch_inventory_weight?: number | null
           cancel_reason?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
