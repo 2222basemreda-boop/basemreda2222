@@ -223,7 +223,7 @@ export function supplierStats(supplierId: string, animals: Animal[], payments: S
   const paid = sum(mine.map((a) => Number(a.supplier_paid ?? 0))) + sum(myBatches.map((b) => Number(b.supplier_paid ?? 0))) + sum(pays.map((p) => Number(p.amount)));
   const monthValue = sum(month.map((a) => Number(a.supplier_cost ?? 0))) + sum(monthBatches.map((b) => Number(b.total_cost ?? 0)));
   const monthPaid = sum(month.map((a) => Number(a.supplier_paid ?? 0))) + sum(monthBatches.map((b) => Number(b.supplier_paid ?? 0))) + sum(pays.filter((p) => p.payment_date.startsWith(ym)).map((p) => Number(p.amount)));
-  return { count: mine.length + myBatches.length, value, paid, remaining: value - paid, monthCount: month.length + monthBatches.length, monthValue, monthPaid, monthRemaining: monthValue - monthPaid };
+  return { count: mine.length + sum(myBatches.map((b) => Number(b.quantity))), value, paid, remaining: value - paid, monthCount: month.length + sum(monthBatches.map((b) => Number(b.quantity))), monthValue, monthPaid, monthRemaining: monthValue - monthPaid };
 }
 
 /** Remaining for a single calf: its cost minus paid-on-calf and payments explicitly linked to it. */
@@ -239,10 +239,10 @@ export function batchRemaining(b: CalfBatch) {
   return { paid, remaining: Number(b.total_cost ?? 0) - paid };
 }
 
-/** Cost still standing in the batch, proportional to the remaining weight. */
+/** Purchase cost follows head count, not subsequent weight gain. */
 export function batchRemainingCost(b: CalfBatch) {
-  if (b.total_cost == null || !Number(b.receive_weight)) return null;
-  return (Number(b.total_cost) * Number(b.remaining_weight)) / Number(b.receive_weight);
+  if (b.total_cost == null || !Number(b.quantity)) return null;
+  return (Number(b.total_cost) * Number(b.remaining_quantity)) / Number(b.quantity);
 }
 
 /* ---------- Loose-calves batches ---------- */

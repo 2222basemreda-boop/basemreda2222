@@ -8,3 +8,7 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Store loose calves in batch inventory, never fabricated individual animal rows; sales reference exactly one individual or batch so existing tied-calf history stays intact.
+- Batch weighing records snapshot the number of remaining calves, and inventory writes are serialized on the batch row to prevent conflicting sales and weights.
+- Leave accrual and its ledger derive from the same employment/attendance segments so corrections preserve balances without duplicate accrual transactions.

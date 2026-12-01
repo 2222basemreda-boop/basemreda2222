@@ -1,7 +1,7 @@
 # Roadmap
 
-- [ ] Replace the remaining English transaction and cost labels with Arabic.
-- [ ] Add a professional cattle icon for the app and browser shortcut.
-- [ ] Add separate treatment and vaccination records with two dose dates.
-- [ ] Make reservations capture and save the same details as sales.
-- [ ] Verify existing data, database behavior, and the mobile interface.
+- [x] Preserve tied calves and add separate loose-calf batch registration, suppliers, sales and invoices.
+- [ ] Finish batch weighing snapshots and quantity/weight/cost inventory safeguards.
+- [ ] Verify supplier counts and farm inventory include individual calves and batch quantities.
+- [ ] Verify leave cycles restart on return, retaining balances and attendance history.
+- [ ] Run retained regression tests and authenticated desktop/mobile checks.

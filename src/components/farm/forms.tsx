@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, NativeSelect } from "./ui";
 import { FormDialog } from "./FormDialog";
@@ -258,8 +259,8 @@ export function AnimalDialog({ open, onOpenChange, initial, defaultBarnId, defau
       {!initial && (
         <Field label="نوع التسجيل" required hint="المربوطة: عجل واحد برقم خاص. الحرة: دفعة عجول بدون أرقام فردية.">
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setKind("tied")} className={`tap rounded-2xl border text-sm font-bold ${kind === "tied" ? "border-brand bg-brand text-primary-foreground" : "glass border-transparent"}`}>عجول مربوطة</button>
-            <button type="button" onClick={() => setKind("loose")} className={`tap rounded-2xl border text-sm font-bold ${kind === "loose" ? "border-brand bg-brand text-primary-foreground" : "glass border-transparent"}`}>عجول حرة (دفعة)</button>
+            <Button type="button" variant={kind === "tied" ? "default" : "outline"} aria-pressed={kind === "tied"} onClick={() => setKind("tied")}>عجول مربوطة</Button>
+            <Button type="button" variant={kind === "loose" ? "default" : "outline"} aria-pressed={kind === "loose"} onClick={() => setKind("loose")}>عجول حرة (دفعة)</Button>
           </div>
         </Field>
       )}
