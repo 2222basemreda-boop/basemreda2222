@@ -103,7 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {syncBadge}
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-4 md:px-8 md:pb-10 md:pt-6">{children}</main>
+      <main className="mx-auto min-w-0 w-full max-w-5xl flex-1 px-4 pb-28 pt-4 md:px-8 md:pb-10 md:pt-6">{children}</main>
 
       {/* Mobile bottom nav */}
       <nav className="glass-strong fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 rounded-t-3xl px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 md:hidden">

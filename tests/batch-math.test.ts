@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { remainingBatchCost, suppliedCalfCount } from "./batch-math";
+import { remainingBatchCost, suppliedCalfCount } from "../src/lib/batch-math";
 
 describe("loose-calf purchase inventory", () => {
   test("ten calves count as ten supplied calves, not one batch", () => {

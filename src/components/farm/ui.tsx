@@ -15,12 +15,12 @@ export function GlassCard({ className, children, ...rest }: { className?: string
 
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string | undefined; action?: ReactNode }) {
   return (
-    <div className="mb-4 flex items-start justify-between gap-3">
-      <div>
+    <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0 break-words">
         <h1 className="text-2xl leading-tight">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="max-w-full">{action}</div>}
     </div>
   );
 }
@@ -64,8 +64,8 @@ export function PaymentBadge({ status }: { status: PaymentStatus }) {
 export function StatTile({ label, value, tone = "brand", hint }: { label: string; value: ReactNode; tone?: "brand" | "amber" | "muted"; hint?: string }) {
   const tones = { brand: "text-brand", amber: "text-amber", muted: "text-foreground/60" };
   return (
-    <div className="glass grid place-items-center rounded-3xl px-3 py-4 text-center">
-      <div className={cn("num text-3xl leading-none", tones[tone])}>{value}</div>
+    <div className="glass grid min-w-0 place-items-center rounded-3xl px-3 py-4 text-center">
+      <div className={cn("num max-w-full break-words text-2xl leading-tight sm:text-3xl", tones[tone])}>{value}</div>
       <p className="mt-1.5 text-[12px] text-muted-foreground">{label}</p>
       {hint && <p className="text-[11px] text-muted-foreground/70">{hint}</p>}
     </div>
